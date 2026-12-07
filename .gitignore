@@ -1,9 +1,0 @@
-node_modules/
-.next/
-portal/public/
-.env
-.env.local
-server/data/
-hardhat/artifacts/
-hardhat/cache/
-hardhat/types/

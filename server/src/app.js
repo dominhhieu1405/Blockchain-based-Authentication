@@ -57,11 +57,6 @@ export function createApp({ config, store, registry, signingKey, limits = DEFAUL
   }
 
   function serveStatic(res, pathname) {
-    if (pathname === '/config.js') {
-      const publicConfig = { chainId: config.chainId, registry: config.registryAddress, shopUrl: config.shopUrl || '' };
-      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('export const config = ' + JSON.stringify(publicConfig) + ';');
-    }
     if (pathname === '/' || pathname === '/login') return ctx.serveIndex(res);
     let decoded;
     try { decoded = decodeURIComponent(pathname); } catch { return sendJson(res, 400, { code: 'BAD_PATH', message: 'Bad path.' }); }
