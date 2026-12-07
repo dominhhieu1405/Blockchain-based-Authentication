@@ -66,10 +66,10 @@ export function oauthRoutes(ctx) {
       validateAuthorizeRequest(store, p);
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
-      sendHtml(res, e.status, `<!doctype html><meta charset="utf-8"><title>BlockAuth · Authorization error</title>
+      sendHtml(res, e.status, `<!doctype html><html lang="vi"><meta charset="utf-8"><title>BlockAuth · Lỗi ủy quyền</title>
 <main>
-<h1>Cannot continue sign-in</h1><p>${escapeHtml(e.message)}</p><p><code>${escapeHtml(e.code)}</code></p>
-<p>Contact the website that sent you here.</p></main>`);
+<h1>Không thể tiếp tục đăng nhập</h1><p>${escapeHtml(({INVALID_CLIENT:"Ứng dụng chưa được đăng ký.",APP_DISABLED:"Ứng dụng đang bị khóa.",INVALID_REDIRECT_URI:"Địa chỉ nhận kết quả chưa được đăng ký.",INVALID_STATE:"Thông tin phiên đăng nhập không hợp lệ.",UNSUPPORTED_RESPONSE_TYPE:"Loại yêu cầu chưa được hỗ trợ."})[e.code] || "Yêu cầu đăng nhập không hợp lệ.")}</p><p><code>${escapeHtml(e.code)}</code></p>
+<p>Quay lại cửa hàng để bắt đầu phiên mới.</p></main></html>`);
       return;
     }
     return ctx.serveIndex(res);

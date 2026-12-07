@@ -24,6 +24,7 @@ export function loadConfig(env = process.env) {
     port,
     origin: url.origin,
     host: url.host,
+    shopUrl: env.SHOP_URL || env.SHOP_ORIGIN || (['localhost','127.0.0.1'].includes(url.hostname) ? 'http://localhost:3000' : ''),
     secureCookies: url.protocol === 'https:',
     chainId: Number(env.CHAIN_ID || 11155111),
     rpcUrl: env.RPC_URL || '',

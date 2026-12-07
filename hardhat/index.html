@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hardhat Token DApp - Mục 8 & Bonus</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; max-width: 880px; margin: 30px auto; padding: 0 15px; background: #f3f4f6; color: #1f2937; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+    h2, h3 { margin-top: 0; }
+    button { background: #2563eb; color: #fff; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    input { padding: 10px; width: 100%; box-sizing: border-box; margin: 6px 0 14px; border: 1px solid #d1d5db; border-radius: 6px; font-family: monospace; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid #e5e7eb; padding: 10px; text-align: left; }
+    th { background: #f9fafb; }
+    .badge-sent { color: #dc2626; font-weight: bold; background: #fee2e2; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+    .badge-received { color: #16a34a; font-weight: bold; background: #dcfce7; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+    .mono { font-family: monospace; }
+  </style>
+</head>
+<body>
+  <h2>Quản lý Hardhat Token (MHT) - Mục 8 & Bonus</h2>
+
+  <div class="card">
+    <label><strong>Địa chỉ Token Contract (sau khi chạy deploy):</strong></label>
+    <input type="text" id="contractAddressInput" value="0x5FbDB2315678afecb367f032d93F642f64180aa3" />
+    <button onclick="connectWallet()">Kết nối MetaMask & Tải dữ liệu</button>
+    <p><strong>Ví đang kết nối:</strong> <span id="userAddress" class="mono">Chưa kết nối</span></p>
+    <p><strong>Số dư hiện tại:</strong> <strong id="userBalance" style="font-size: 18px; color: #2563eb;">0</strong> <strong>MHT</strong></p>
+  </div>
+
+  <div class="card">
+    <h3>Chuyển Token (Transfer)</h3>
+    <label>Địa chỉ ví nhận (Gợi ý Account #1: <span class="mono">0x70997970C51812dc3A010C7d01b50e0d17dc79C8</span>):</label>
+    <input type="text" id="recipientInput" value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8" />
+    <label>Số lượng MHT cần gửi:</label>
+    <input type="number" id="amountInput" value="100" />
+    <button onclick="sendToken()">Gửi Token</button>
+    <p id="txStatus" style="margin-top: 12px; font-weight: 500;"></p>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h3 style="margin: 0;">Lịch sử Gửi / Nhận Token (Bonus)</h3>
+      <button onclick="loadHistory()" style="background:#4b5563;">Làm mới lịch sử</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Block</th>
+          <th>Loại</th>
+          <th>Từ ví (From)</th>
+          <th>Đến ví (To)</th>
+          <th>Số lượng</th>
+          <th>Tx Hash</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr><td colspan="6">Hãy kết nối ví MetaMask để hiển thị lịch sử gửi và nhận token.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const TOKEN_ABI = [
+      "function name() view returns (string)",
+      "function symbol() view returns (string)",
+      "function balanceOf(address) view returns (uint256)",
+      "function transfer(address to, uint256 amount)",
+      "event Transfer(address indexed from, address indexed to, uint256 value)"
+    ];
+
+    let provider, signer, tokenContract, currentAccount;
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        alert("Vui lòng cài đặt tiện ích MetaMask trên trình duyệt!");
+        return;
+      }
+      try {
+        // Tự động yêu cầu chuyển sang mạng Hardhat Localhost (Chain ID 31337 = 0x7a69)
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x7a69" }],
+        }).catch(async (err) => {
+          if (err.code === 4902) {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: "0x7a69",
+                chainName: "Hardhat Localhost",
+                rpcUrls: ["http://127.0.0.1:8545"],
+                nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }
+              }]
+            });
+          }
+        });
+
+        provider = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+        currentAccount = await signer.getAddress();
+
+        document.getElementById("userAddress").innerText = currentAccount;
+
+        const contractAddr = document.getElementById("contractAddressInput").value.trim();
+        tokenContract = new ethers.Contract(contractAddr, TOKEN_ABI, signer);
+
+        await updateBalance();
+        await loadHistory();
+
+        // Tự động lắng nghe khi đổi ví trên MetaMask
+        window.ethereum.on("accountsChanged", () => connectWallet());
+      } catch (err) {
+        alert("Lỗi kết nối: " + (err.reason || err.message));
+      }
+    }
+
+    async function updateBalance() {
+      if (!tokenContract || !currentAccount) return;
+      const bal = await tokenContract.balanceOf(currentAccount);
+      document.getElementById("userBalance").innerText = bal.toString();
+    }
+
+    async function sendToken() {
+      const to = document.getElementById("recipientInput").value.trim();
+      const amount = document.getElementById("amountInput").value.trim();
+      const statusEl = document.getElementById("txStatus");
+
+      if (!tokenContract) return alert("Vui lòng bấm Kết nối MetaMask trước!");
+      if (!to || !amount) return alert("Vui lòng nhập địa chỉ nhận và số lượng!");
+
+      try {
+        statusEl.style.color = "#d97706";
+        statusEl.innerText = "Đang chờ xác nhận giao dịch trên MetaMask...";
+        const tx = await tokenContract.transfer(to, BigInt(amount));
+        await tx.wait();
+        statusEl.style.color = "#16a34a";
+        statusEl.innerText = "Chuyển thành công " + amount + " MHT! (Tx: " + tx.hash.slice(0, 14) + "...)";
+        await updateBalance();
+        await loadHistory();
+      } catch (err) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "Lỗi giao dịch: " + (err.reason || err.message);
+      }
+    }
+
+    async function loadHistory() {
+      if (!tokenContract || !currentAccount) return;
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = "<tr><td colspan='6'>Đang tải lịch sử từ Blockchain...</td></tr>";
+
+      try {
+        const filter = tokenContract.filters.Transfer();
+        const logs = await tokenContract.queryFilter(filter, 0, "latest");
+
+        const myLogs = logs.filter(log =>
+          log.args[0].toLowerCase() === currentAccount.toLowerCase() ||
+          log.args[1].toLowerCase() === currentAccount.toLowerCase()
+        ).reverse();
+
+        if (myLogs.length === 0) {
+          tbody.innerHTML = "<tr><td colspan='6'>Chưa có giao dịch gửi hoặc nhận nào cho ví này.</td></tr>";
+          return;
+        }
+
+        tbody.innerHTML = myLogs.map(log => {
+          const from = log.args[0];
+          const to = log.args[1];
+          const val = log.args[2].toString();
+          const isSent = from.toLowerCase() === currentAccount.toLowerCase();
+
+          return `
+            <tr>
+              <td>#${log.blockNumber}</td>
+              <td><span class="${isSent ? 'badge-sent' : 'badge-received'}">${isSent ? 'GỬI TOKEN' : 'NHẬN TOKEN'}</span></td>
+              <td class="mono">${from.slice(0, 8)}...${from.slice(-6)}</td>
+              <td class="mono">${to.slice(0, 8)}...${to.slice(-6)}</td>
+              <td><strong>${isSent ? '-' : '+'}${val} MHT</strong></td>
+              <td class="mono">${log.transactionHash.slice(0, 10)}...</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6">Không thể tải lịch sử. Hãy chắc chắn bạn đã chạy lệnh deploy hợp đồng!</td></tr>`;
+      }
+    }
+  </script>
+</body>
+</html>

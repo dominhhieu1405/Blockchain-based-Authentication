@@ -1,0 +1,1 @@
+{"name":"blockauth-portal","private":true,"scripts":{"predev":"node sync.mjs","dev":"next dev -p 3001","prebuild":"node sync.mjs","build":"next build","start":"next start -p 3001"},"dependencies":{"next":"15.5.12","react":"19.1.5","react-dom":"19.1.5"}}
