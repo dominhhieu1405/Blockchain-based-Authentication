@@ -3,6 +3,10 @@ BlockAuth – hệ thống xác thực đăng nhập bằng ví blockchain (bài
 
 Người dùng đăng nhập bằng chữ ký ví Ethereum (Sign-In with Ethereum, EIP-4361) thay cho mật khẩu. Danh tính, trạng thái khóa/mở và vai trò theo từng ứng dụng nằm trên smart contract. Website khác tích hợp "Đăng nhập bằng BlockAuth" qua OAuth 2.0, giống "Login with Google".
 
+**Bản chạy thử (mạng Sepolia):**
+- BlockAuth: https://blockchain-auth.luce.moe/
+- Demo Shop: https://blockchain-demo.luce.moe/
+
 ## Thành viên và phân công
 
 | Thư mục | Nội dung | Phụ trách |
