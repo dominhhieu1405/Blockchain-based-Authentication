@@ -1,0 +1,23 @@
+[Unit]
+Description=BlockAuth Server (SIWE + OAuth 2.0)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=blockauth
+Group=blockauth
+WorkingDirectory=/opt/blockauth/server
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=.env --disable-warning=ExperimentalWarning src/index.js
+Restart=always
+RestartSec=3
+# Hạn chế quyền: chỉ được ghi vào thư mục dữ liệu (SQLite + khóa ký token)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/blockauth/server/data
+
+[Install]
+WantedBy=multi-user.target

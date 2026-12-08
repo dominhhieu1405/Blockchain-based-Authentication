@@ -13,6 +13,7 @@ export function loadConfig(env = process.env) {
   }
   return {
     port,
+    bindAddress: env.BIND_ADDRESS || undefined,
     origin,
     redirectUri: `${origin}/callback`,
     blockauthUrl,

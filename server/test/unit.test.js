@@ -7,7 +7,7 @@ import { parseSiweMessage, validateSiweFields } from '../src/siwe.js';
 import { SigningKey, signHS256, verifyHS256, verifyES256 } from '../src/jwt.js';
 import { decodeRole, ADMIN_ROLE } from '../src/registry.js';
 import { validateRedirectUris } from '../src/routes/portal.js';
-import { RateLimiter } from '../src/http.js';
+import { RateLimiter, clientIp } from '../src/http.js';
 import { makeWallet, siweMessage } from './helpers.js';
 
 test('EIP-55 checksum (vector from the EIP)', () => {
@@ -107,4 +107,16 @@ test('rate limiter blocks after the limit and resets after the window', () => {
   assert.throws(() => rl.check('b', 'ip', 2), (e) => e.status === 429);
   assert.doesNotThrow(() => rl.check('b', 'ip', 1001));
   assert.doesNotThrow(() => rl.check('b', 'other-ip', 2));
+});
+
+test('client IP: direct, X-Forwarded-For and Cloudflare modes', () => {
+  const req = (headers) => ({ headers, socket: { remoteAddress: '127.0.0.1' } });
+  const spoofed = { 'x-forwarded-for': '6.6.6.6, 203.0.113.9', 'cf-connecting-ip': '198.51.100.7' };
+  assert.equal(clientIp(req(spoofed), false), '127.0.0.1');
+  assert.equal(clientIp(req(spoofed), true), '6.6.6.6');
+  // Sau Cloudflare: chỉ tin CF-Connecting-IP, bỏ qua X-Forwarded-For mà người dùng có thể tự gửi
+  assert.equal(clientIp(req(spoofed), 'cloudflare'), '198.51.100.7');
+  assert.equal(clientIp(req({ 'cf-connecting-ip': '2001:db8::1' }), 'cloudflare'), '2001:db8::1');
+  assert.equal(clientIp(req({ 'cf-connecting-ip': '<script>' }), 'cloudflare'), '127.0.0.1');
+  assert.equal(clientIp(req({}), 'cloudflare'), '127.0.0.1');
 });

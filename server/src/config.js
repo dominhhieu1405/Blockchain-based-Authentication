@@ -25,6 +25,7 @@ export function loadConfig(env = process.env) {
 
   return {
     port,
+    bindAddress: env.BIND_ADDRESS || undefined, // ví dụ 127.0.0.1 khi chạy sau reverse proxy
     shopUrl,
     origin: url.origin,
     host: url.host,
@@ -39,7 +40,9 @@ export function loadConfig(env = process.env) {
     dbPath: env.DATABASE_PATH || path.resolve(here, '../data/blockauth.db'),
     signingKeyPath: env.SIGNING_KEY_PATH ?? path.resolve(here, '../data/signing-key.pem'),
     staticDir: path.resolve(env.STATIC_DIR || path.resolve(here, '../../dist')),
-    trustProxy: env.TRUST_PROXY === '1',
+    // 0 = dùng IP kết nối; 1 = X-Forwarded-For (reverse proxy tin cậy, ví dụ Caddy/Nginx);
+    // cloudflare = header CF-Connecting-IP (chỉ an toàn khi firewall chỉ cho IP của Cloudflare vào).
+    trustProxy: env.TRUST_PROXY === 'cloudflare' ? 'cloudflare' : env.TRUST_PROXY === '1',
     nonceTtlMs: 5 * 60 * 1000,
     codeTtlMs: 60 * 1000,
     sessionTtlMs: 60 * 60 * 1000,

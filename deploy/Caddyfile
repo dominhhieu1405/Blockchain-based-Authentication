@@ -1,0 +1,20 @@
+# Caddy trên VPS, đứng sau Cloudflare (đám mây vàng).
+#   Người dùng --HTTPS (chứng chỉ Cloudflare)--> Cloudflare --HTTPS (chứng chỉ tự ký của Caddy)--> VPS
+# Trên Cloudflare: SSL/TLS -> Overview -> chọn "Full".
+# DOMAIN được đặt trong /etc/default/caddy (setup-vps.sh ghi sẵn).
+{
+	# Không cần Let's Encrypt: Cloudflare cấp chứng chỉ cho người dùng.
+	auto_https disable_redirects
+}
+
+auth.{$DOMAIN} {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:3001
+}
+
+shop.{$DOMAIN} {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}

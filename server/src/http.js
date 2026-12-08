@@ -80,8 +80,14 @@ export function cookie(name, value, { maxAgeSec, secure }) {
   return parts.join('; ');
 }
 
+const IP_LIKE = /^[0-9a-fA-F:.]{2,45}$/;
+
 export function clientIp(req, trustProxy) {
-  if (trustProxy) {
+  if (trustProxy === 'cloudflare') {
+    // Cloudflare ghi đè header này bằng IP thật của người dùng; X-Forwarded-For thì chỉ được nối thêm nên có thể bị giả.
+    const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+    if (IP_LIKE.test(cf)) return cf;
+  } else if (trustProxy) {
     const fwd = req.headers['x-forwarded-for'];
     if (fwd) return String(fwd).split(',')[0].trim();
   }

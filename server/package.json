@@ -11,7 +11,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
-    "test": "node --test --test-reporter=spec \"test/*.test.js\""
+    "test": "node --test --test-reporter=spec \"test/*.test.js\"",
+    "create-app": "node --env-file-if-exists=.env scripts/create-app.js"
   },
   "dependencies": {
     "@noble/curves": "^2.0.1",
