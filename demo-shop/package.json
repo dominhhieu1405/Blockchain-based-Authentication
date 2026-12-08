@@ -1,0 +1,16 @@
+{
+  "name": "@blockauth/demo-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Demo Shop: sample website that signs users in with BlockAuth (OAuth 2.0 Authorization Code + ES256 ID token)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "test": "node --test --test-reporter=spec \"test/*.test.js\""
+  }
+}

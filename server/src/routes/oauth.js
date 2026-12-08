@@ -43,8 +43,12 @@ function authenticateClient(store, req, body) {
     const decoded = Buffer.from(auth.slice(6), 'base64').toString('utf8');
     const i = decoded.indexOf(':');
     if (i > 0) {
-      clientId = decodeURIComponent(decoded.slice(0, i));
-      secret = decodeURIComponent(decoded.slice(i + 1));
+      try {
+        clientId = decodeURIComponent(decoded.slice(0, i));
+        secret = decodeURIComponent(decoded.slice(i + 1));
+      } catch {
+        throw oauthError(401, 'invalid_client', 'Client authentication failed.');
+      }
     }
   }
   if (typeof clientId !== 'string' || typeof secret !== 'string') throw oauthError(401, 'invalid_client', 'Client authentication failed.');

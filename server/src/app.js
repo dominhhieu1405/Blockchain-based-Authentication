@@ -79,7 +79,12 @@ export function createApp({ config, store, registry, signingKey, limits = DEFAUL
       throw new HttpError(403, 'BAD_ORIGIN', 'Requests must come from the BlockAuth portal.');
     }
     const m = route.re.exec(url.pathname);
-    const params = Object.fromEntries(route.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    let params;
+    try {
+      params = Object.fromEntries(route.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    } catch {
+      throw new HttpError(400, 'BAD_PATH', 'Bad path.');
+    }
     const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readBody(req) : {};
     const result = await route.handler(req, res, {
       url, params, body, now: t, ip: clientIp(req, config.trustProxy), session: loadSession(req, t),

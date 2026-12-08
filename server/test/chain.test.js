@@ -19,6 +19,7 @@ const identities = new Map([
   [banned.address.toLowerCase(), [true, false]],
 ]);
 const roles = new Map(); // `${appId}:${addr}` -> bytes32
+const apps = new Set(); // appId đã registerApp
 let rpcDown = false;
 const calls = [];
 
@@ -38,6 +39,10 @@ function contract(data) {
   }
   if (sel === selector('getAppRole(bytes32,address)')) {
     return '0x' + (roles.get(`${b32Arg(data, 0)}:${addrArg(data, 1)}`) || '0'.repeat(64));
+  }
+  if (sel === selector('getApp(bytes32)')) {
+    const reg = apps.has(b32Arg(data, 0));
+    return '0x' + word(reg) + word(reg) + (reg ? admin.address.slice(2).toLowerCase().padStart(64, '0') : word(0)) + word(reg ? 1765000000 : 0);
   }
   if (sel === selector('hasRole(bytes32,address)')) {
     return '0x' + word(b32Arg(data, 0) === ADMIN_ROLE && addrArg(data, 1) === admin.address.toLowerCase());
@@ -98,6 +103,23 @@ test('ID token carries the on-chain app role (bytes32 = keccak256("ADMIN"))', as
   const tok = await S.client().call('/api/oauth/token', { body: { grant_type: 'authorization_code', code, redirect_uri: 'https://shop.example/cb2', client_id: shop.client_id, client_secret: shop.client_secret }, origin: null });
   identities.set(member.address.toLowerCase(), [true, true]);
   assert.equal(tok.data.error, 'invalid_grant');
+});
+
+test('/config.js and admin overview expose the on-chain registry', async () => {
+  const cfg = await S.client().call('/config.js');
+  assert.match(cfg.data, new RegExp(`"registry":"${REGISTRY}"`));
+  assert.match(cfg.data, /"registryMode":"chain"/);
+  const a = S.client();
+  await a.login(admin);
+  const shop = (await a.call('/api/admin/apps', { body: { name: 'Status Shop', redirect_uris: ['https://shop.example/cb3'] } })).data;
+  apps.add(shop.app_id);
+  const ov = (await a.call('/api/admin/overview')).data;
+  assert.equal(ov.registry_mode, 'chain');
+  assert.equal(ov.registry_address, REGISTRY);
+  const listed = ov.apps.find((x) => x.client_id === shop.client_id);
+  assert.deepEqual(listed.on_chain, { registered: true, active: true, owner: admin.address.toLowerCase() });
+  const other = ov.apps.find((x) => x.name === 'Chain Shop');
+  assert.equal(other.on_chain.registered, false);
 });
 
 test('calldata uses the documented ABI', () => {

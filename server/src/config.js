@@ -20,8 +20,12 @@ export function loadConfig(env = process.env) {
     }
   }
 
+  const shopUrl = (env.SHOP_URL || '').replace(/\/+$/, '');
+  if (shopUrl && !/^https?:\/\//.test(shopUrl)) throw new Error('SHOP_URL must be http(s)');
+
   return {
     port,
+    shopUrl,
     origin: url.origin,
     host: url.host,
     secureCookies: url.protocol === 'https:',

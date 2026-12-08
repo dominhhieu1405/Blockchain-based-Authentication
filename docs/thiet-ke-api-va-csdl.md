@@ -8,11 +8,12 @@ BlockAuth Server phục vụ cùng một origin với BlockAuth Portal (thư m�
 
 | Phương thức | Đường dẫn | Ai gọi | Xác thực | Mô tả |
 | --- | --- | --- | --- | --- |
+| GET | `/config.js` | Portal | — | Cấu hình công khai sinh từ `.env`: `chainId`, `registry`, `shopUrl`, `registryMode` (thay file tĩnh `dist/config.js`) |
 | GET | `/api/auth/nonce` | Portal | — | Cấp nonce SIWE (24 ký tự chữ-số, hết hạn 5 phút, dùng 1 lần) |
 | POST | `/api/auth/verify` | Portal | Origin = Portal | Xác minh thông điệp SIWE + chữ ký; tạo phiên; nếu có `client_id` thì trả `redirect_url` chứa mã ủy quyền |
 | POST | `/api/auth/logout` | Portal | Cookie phiên, Origin | Thu hồi phiên |
 | GET | `/api/me` | Portal | Cookie phiên | Hồ sơ: địa chỉ, trạng thái danh tính, vai trò theo ứng dụng, lịch sử đăng nhập |
-| GET | `/api/admin/overview` | Portal (admin) | Cookie phiên + ADMIN | Người dùng, ứng dụng, nhật ký đăng nhập |
+| GET | `/api/admin/overview` | Portal (admin) | Cookie phiên + ADMIN | Chế độ registry, người dùng, ứng dụng (kèm `on_chain` từ `getApp`), nhật ký đăng nhập |
 | GET | `/api/admin/apps` | Portal (admin) | Cookie phiên + ADMIN | Danh sách ứng dụng tích hợp |
 | POST | `/api/admin/apps` | Portal (admin) | Cookie phiên + ADMIN, Origin | Tạo ứng dụng, trả `client_secret` **một lần duy nhất** |
 | PATCH | `/api/admin/apps/:client_id` | Portal (admin) | Cookie phiên + ADMIN, Origin | Đổi tên, `redirect_uris`, `status` (`ACTIVE`/`DISABLED`) |
@@ -54,7 +55,7 @@ POST /api/auth/verify
 Origin: http://localhost:3001
 Content-Type: application/json
 
-{ "message": "localhost:3001 wants you to sign in with your Ethereum account:\n0x...\n\nSign in to BlockAuth.\n\nURI: http://localhost:3001/authorize\nVersion: 1\nChain ID: 11155111\nNonce: XC7UlFoaIrqYGvpmtEad6E50\nIssued At: ...\nExpiration Time: ...",
+{ "message": "localhost:3001 wants you to sign in with your Ethereum account:\n0x...\n\nDang nhap vao BlockAuth.\n\nURI: http://localhost:3001/authorize\nVersion: 1\nChain ID: 11155111\nNonce: XC7UlFoaIrqYGvpmtEad6E50\nIssued At: ...\nExpiration Time: ...",
   "signature": "0x...65 byte...",
   "client_id": "ba_xxx", "redirect_uri": "http://localhost:3000/callback", "state": "random-state" }
 
@@ -84,7 +85,7 @@ Nội dung `id_token` sau khi giải mã:
 
 ## 2. Giao diện smart contract mà máy chủ cần
 
-Máy chủ chỉ gọi lệnh đọc (`eth_call`, không tốn gas) tới `REGISTRY_ADDRESS`. Hợp đồng của Hiếu cần có đúng các hàm sau (theo mục "Smart contract" trong tài liệu dự án):
+Máy chủ chỉ gọi lệnh đọc (`eth_call`, không tốn gas) tới `REGISTRY_ADDRESS`. Hợp đồng [`BlockAuthRegistry`](../contracts/contracts/BlockAuthRegistry.sol) (Đỗ Minh Hiếu, xem [chương smart contract](hop-dong-thong-minh.md)) cung cấp các hàm sau:
 
 | Hàm | Kết quả | Dùng khi |
 | --- | --- | --- |
@@ -92,6 +93,7 @@ Máy chủ chỉ gọi lệnh đọc (`eth_call`, không tốn gas) tới `REGIS
 | `canLogin(bytes32 appId, address user)` | `bool` | Khi đăng nhập vào ứng dụng và khi đổi mã lấy token |
 | `getAppRole(bytes32 appId, address user)` | `bytes32` | Đưa vai trò vào ID token |
 | `hasRole(bytes32 role, address)` | `bool` | Kiểm tra ADMIN (`keccak256("ADMIN_ROLE")` hoặc `DEFAULT_ADMIN_ROLE`) |
+| `getApp(bytes32 appId)` | `(bool registered, bool active, address owner, uint64 registeredAt)` | Cột "Trên hợp đồng" ở trang Quản trị |
 
 - `appId = keccak256(bytes(client_id))`. API tạo ứng dụng trả sẵn `app_id` để admin gọi `registerApp(app_id, owner)`.
 - Vai trò `bytes32` có thể là `keccak256("ADMIN")` hoặc chuỗi `"ADMIN"` đệm số 0; giá trị `0x00…0` được hiểu là `USER`.

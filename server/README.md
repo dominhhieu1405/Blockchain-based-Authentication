@@ -17,7 +17,7 @@ cd server
 npm install
 cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
 npm start                   # http://localhost:3001
-npm test                    # 31 kiểm thử tự động
+npm test                    # 35 kiểm thử tự động
 ```
 
 Mở http://localhost:3001 để vào Portal.
@@ -26,19 +26,23 @@ Khi **chưa có địa chỉ smart contract**, để trống `REGISTRY_ADDRESS`,
 - Mọi ví coi như đã đăng ký và đang hoạt động.
 - Điền địa chỉ ví MetaMask của mình vào `ADMIN_ADDRESSES` để vào được trang quản trị.
 
-Khi Hiếu deploy xong BlockAuthRegistry, điền `REGISTRY_ADDRESS` và `RPC_URL` (Sepolia, hoặc `http://127.0.0.1:8545` với `CHAIN_ID=31337` nếu chạy Hardhat local) rồi khởi động lại.
+Khi đã deploy BlockAuthRegistry (xem [`contracts/README.md`](../contracts/README.md)), điền `REGISTRY_ADDRESS` và `RPC_URL` (Sepolia, hoặc `http://127.0.0.1:8545` với `CHAIN_ID=31337` nếu chạy Hardhat local) rồi khởi động lại. Với chain local, `WRITE_SERVER_ENV=1 npm run deploy:local` trong `contracts/` tự ghi ba biến này.
+
+Portal đọc chain ID và địa chỉ hợp đồng từ `/config.js`. Server sinh file này từ `.env`, nên chỉ cần cấu hình ở một chỗ. File `dist/config.js` chỉ dùng khi mở `dist/` bằng một máy chủ tĩnh khác.
 
 ## Biến môi trường
 
-Xem [`.env.example`](.env.example). Hai biến bắt buộc khi chạy thật:
+Xem [`.env.example`](.env.example). `SHOP_URL` (tùy chọn) là địa chỉ Demo Shop để Portal hiện nút mở cửa hàng. Hai biến bắt buộc khi chạy thật:
 - `SESSION_SECRET`: ít nhất 32 ký tự.
 - `PUBLIC_ORIGIN`: phải đúng địa chỉ người dùng mở trên trình duyệt, vì thông điệp SIWE bị kiểm tra theo tên miền này.
 
 ## Tích hợp vào website (Demo Shop)
 
-1. Admin tạo ứng dụng: `POST /api/admin/apps { "name": "Demo Shop", "redirect_uris": ["http://localhost:3000/callback"] }`.
+Website mẫu đầy đủ nằm ở [`demo-shop/`](../demo-shop/README.md). Các bước:
+
+1. Admin tạo ứng dụng trong trang **Quản trị** của Portal (form "Tạo ứng dụng mới"), hoặc gọi API `POST /api/admin/apps { "name": "Demo Shop", "redirect_uris": ["http://localhost:3000/callback"] }`. Khi gọi API bằng curl, phải gửi kèm cookie `ba_session` và header `Origin: http://localhost:3001` (chống CSRF).
    - Lưu lại `client_id` và `client_secret` (secret chỉ hiện một lần).
-   - Gọi `registerApp(app_id, owner)` trên hợp đồng.
+   - Gọi `registerApp(app_id, owner)` trên hợp đồng (nút **Đăng ký on-chain** trong trang Quản trị).
 2. Khi người dùng bấm "Đăng nhập bằng BlockAuth", máy chủ website tạo `state` ngẫu nhiên, lưu vào cookie, rồi chuyển hướng tới:
    `http://localhost:3001/authorize?response_type=code&client_id=...&redirect_uri=http://localhost:3000/callback&state=...`
 3. Tại `/callback?code=...&state=...`, so `state` với cookie. Sau đó máy chủ website gọi:
@@ -65,6 +69,6 @@ src/
   http.js           lỗi, body, cookie, giới hạn tần suất, header bảo mật
   routes/auth.js    nonce, verify, logout
   routes/oauth.js   authorize, token, userinfo, JWKS
-  routes/portal.js  hồ sơ, quản trị, quản lý ứng dụng
+  routes/portal.js  /config.js, hồ sơ, quản trị, quản lý ứng dụng
 test/               unit, API, OAuth, chế độ on-chain (RPC giả lập)
 ```

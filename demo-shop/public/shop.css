@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Inter,"Segoe UI",Arial,sans-serif;color:#1d1b2c;background:#f7f5ef}
+a{color:#4b2fb0}
+code{font:0.9em ui-monospace,Consolas,monospace;background:#efeaff;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px max(5vw,20px);background:#fff;border-bottom:1px solid #e6e1d6}
+.logo{font-size:24px;font-weight:800;color:#1d1b2c;text-decoration:none}
+.logo span{color:#e0662d}
+nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav form{margin:0}
+.chip{background:#efeaff;border-radius:999px;padding:4px 12px;font-size:.9rem;font-weight:600}
+.btn{display:inline-block;background:#1d1b2c;color:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:10px}
+.btn.big{padding:13px 24px;font-size:1.05rem}
+.btn:hover{background:#4b2fb0}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid #cfc8b8;background:#fff;padding:6px 12px}
+button:disabled{cursor:not-allowed;opacity:.6}
+button.link{border:0;background:none;color:#4b2fb0;padding:0;text-decoration:underline}
+main{max-width:1040px;margin:auto;padding:32px max(5vw,20px) 60px}
+.hero{background:linear-gradient(120deg,#fff3e6,#efeaff);border-radius:22px;padding:clamp(22px,5vw,52px);margin-bottom:34px}
+.hero h1,.panel h1{font-size:clamp(30px,4.6vw,50px);line-height:1.1;letter-spacing:-.03em;margin:0 0 14px}
+.grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #e6e1d6;border-radius:16px;padding:18px}
+.card h3{margin:0 0 4px}
+.card p{margin:0 0 14px;color:#5d5a6e}
+.card.locked{background:repeating-linear-gradient(135deg,#fff,#fff 10px,#f6f2ff 10px,#f6f2ff 20px)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel{background:#fff;border:1px solid #e6e1d6;border-radius:20px;padding:clamp(20px,4vw,40px)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px}
+dt{font-weight:700}
+dd{margin:0}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid #eee8dc}
+.muted{color:#77738a;font-size:.92rem}
+.warn{color:#a4510e;font-weight:600}
+footer{text-align:center;color:#77738a;font-size:.9rem;padding:0 20px 30px}
+@media(max-width:560px){dl{grid-template-columns:1fr}}

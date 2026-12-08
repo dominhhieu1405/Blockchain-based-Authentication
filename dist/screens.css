@@ -21,3 +21,14 @@
 #app [role=status]{margin:16px 0;color:#ffdfac}
 #app nav a{padding:4px}
 @media(max-width:650px){#app header{align-items:flex-start;flex-direction:column}#app .panel{border-radius:14px}#app article{padding-top:32px}}
+#app form{display:grid;gap:12px;margin-top:14px;max-width:640px}
+#app label{display:grid;gap:6px;font-weight:600;color:#e9e7ff}
+#app input,#app textarea,#app select{font:inherit;color:#f8f7ff;background:#141634;border:1px solid #5a5890;border-radius:10px;padding:9px 12px;width:100%}
+#app textarea{min-height:76px;resize:vertical}
+#app input:focus,#app textarea:focus,#app select:focus{outline:2px solid #53ecff;outline-offset:1px}
+#app td button,#app .small{padding:5px 11px;font-size:.88rem;border-radius:9px;margin:2px 6px 2px 0}
+#app .notice{border-color:#c9a545;background:linear-gradient(125deg,#3a3016,#2b2450)}
+#app .muted{color:#a9a7c8;font-size:.92rem}
+#app .ok{color:#8ff0b5}
+#app .warn{color:#ffcf7a}
+#app h2.spaced{margin-top:28px}
