@@ -1,6 +1,6 @@
 // API cho BlockAuth Portal: hồ sơ người dùng, trang quản trị, quản lý ứng dụng tích hợp.
 import { randomToken, sha256 } from '../db.js';
-import { HttpError } from '../http.js';
+import { HttpError, SECURITY_HEADERS } from '../http.js';
 import { appIdFor, isAddress, toChecksumAddress } from '../eth.js';
 
 const iso = (ms) => new Date(ms).toISOString();
@@ -38,7 +38,7 @@ const publicClient = (c) => ({
 });
 
 export function portalRoutes(ctx) {
-  const { store, registry } = ctx;
+  const { config, store, registry } = ctx;
 
   const requireSession = (session) => {
     if (!session) throw new HttpError(401, 'NOT_SIGNED_IN', 'Sign in with your wallet first.');
@@ -64,6 +64,28 @@ export function portalRoutes(ctx) {
     return { address: session.address, status: statusText(identity), registry_mode: registry.mode, roles, history };
   }
 
+  /**
+   * GET /config.js: cấu hình công khai cho Portal, sinh từ .env của máy chủ
+   * (thay file tĩnh dist/config.js) để CHAIN_ID / REGISTRY_ADDRESS chỉ cần khai báo một chỗ.
+   */
+  async function publicConfig(req, res) {
+    const value = {
+      chainId: config.chainId,
+      registry: registry.mode === 'chain' ? registry.address : '',
+      shopUrl: config.shopUrl,
+      registryMode: registry.mode,
+    };
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(`// Sinh tự động bởi BlockAuth Server từ .env (CHAIN_ID, REGISTRY_ADDRESS, SHOP_URL).
+export const config = ${JSON.stringify(value)};
+`);
+  }
+
+  /** Trạng thái on-chain của ứng dụng; null nếu không đọc được hợp đồng. */
+  async function onChain(appId) {
+    try { return await registry.appStatus(appId); } catch { return null; }
+  }
+
   /** GET /api/admin/overview: người dùng, ứng dụng, nhật ký đăng nhập */
   async function overview(req, res, { session }) {
     await requireAdmin(session);
@@ -73,9 +95,17 @@ export function portalRoutes(ctx) {
       try { status = statusText(await registry.identity(u.address)); } catch { /* RPC lỗi: vẫn trả danh sách */ }
       users.push({ address: u.address, status, last_login: iso(u.last_login_at) });
     }
+    const apps = [];
+    for (const c of store.listClients()) {
+      const appId = appIdFor(c.client_id);
+      apps.push({ ...publicClient(c), on_chain: await onChain(appId) });
+    }
     return {
+      registry_mode: registry.mode,
+      registry_address: registry.mode === 'chain' ? registry.address : null,
+      chain_id: config.chainId,
       users,
-      apps: store.listClients().map((c) => ({ name: c.name, client_id: c.client_id, app_id: appIdFor(c.client_id), status: c.status })),
+      apps,
       logs: store.listLogs(100).map((l) => ({ address: l.address, name: l.client_name || 'BlockAuth Portal', result: l.result, time: iso(l.created_at) })),
     };
   }
@@ -153,6 +183,7 @@ export function portalRoutes(ctx) {
 
   const admin = { sameOrigin: true };
   return [
+    ['GET', '/config.js', publicConfig, { raw: true }],
     ['GET', '/api/me', me],
     ['GET', '/api/admin/overview', overview],
     ['GET', '/api/admin/apps', listApps],

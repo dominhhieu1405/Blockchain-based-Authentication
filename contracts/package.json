@@ -1,0 +1,20 @@
+{
+  "name": "@blockauth/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BlockAuthRegistry: on-chain identity, app and per-app role registry for BlockAuth",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "e2e": "hardhat compile --quiet && node scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.6.1",
+    "ethers": "^6.17.0",
+    "hardhat": "^2.30.0"
+  }
+}

@@ -4,6 +4,7 @@
 //   canLogin(bytes32 appId, address) -> bool
 //   getAppRole(bytes32 appId, address) -> bytes32
 //   hasRole(bytes32 role, address)  -> bool   (OpenZeppelin AccessControl)
+//   getApp(bytes32 appId)           -> (bool registered, bool active, address owner, uint64 registeredAt)
 import {
   selector, encodeAddress, encodeBytes32, decodeWords, wordToBool, wordToBigInt, keccakHex, isAddress,
 } from './eth.js';
@@ -33,6 +34,7 @@ const SEL = {
   canLogin: selector('canLogin(bytes32,address)'),
   getAppRole: selector('getAppRole(bytes32,address)'),
   hasRole: selector('hasRole(bytes32,address)'),
+  getApp: selector('getApp(bytes32)'),
 };
 
 export class RpcRegistry {
@@ -93,6 +95,14 @@ export class RpcRegistry {
     return false;
   }
 
+  /** Trạng thái ứng dụng trên hợp đồng (dùng cho trang quản trị). */
+  async appStatus(appId) {
+    const w = decodeWords(await this.call(SEL.getApp + encodeBytes32(appId)));
+    if (w.length < 4) throw new RegistryUnavailableError('Unexpected getApp() result');
+    const owner = '0x' + w[2].slice(24);
+    return { registered: wordToBool(w[0]), active: wordToBool(w[1]), owner: /^0x0+$/.test(owner) ? null : owner };
+  }
+
   clearCache() { this.cache.clear(); }
 }
 
@@ -124,6 +134,8 @@ export class OfflineRegistry {
   }
 
   async isAdmin(user) { return this.admins.has(user.toLowerCase()); }
+
+  async appStatus() { return { registered: true, active: true, owner: null }; }
 
   /** Ghi nhớ client_id ứng với appId để tra vai trò giả lập. */
   remember(appId, clientId) { this.appIdToClient.set(appId.toLowerCase(), clientId); }

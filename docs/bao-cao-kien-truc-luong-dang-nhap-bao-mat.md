@@ -1,7 +1,7 @@
 # Chương: Kiến trúc hệ thống, luồng đăng nhập và bảo mật
 
 Người viết: Ngô Xuân Hậu (hạng mục 14). Chương này mô tả cách BlockAuth được ghép từ ba phần và cách một lần đăng nhập bằng ví diễn ra. Phần cuối nêu các mối đe dọa và biện pháp đã cài đặt, kèm kiểm thử chứng minh. Ba phần gồm:
-- **Smart contract** (Đỗ Minh Hiếu).
+- **Smart contract** và **website test Demo Shop** (Đỗ Minh Hiếu). Chi tiết hợp đồng ở chương [Smart contract BlockAuthRegistry](hop-dong-thong-minh.md).
 - **Máy chủ xác thực** (Ngô Xuân Hậu).
 - **Giao diện và website mẫu** (Cao Thế Mạnh).
 
@@ -33,7 +33,7 @@ flowchart LR
 | BlockAuth Portal | Kết nối ví, tạo và ký thông điệp SIWE, trang hồ sơ, trang quản trị | HTML/JS tĩnh, MetaMask (`window.ethereum`) |
 | BlockAuth Server | Cấp nonce, xác minh chữ ký, đọc smart contract, quản lý phiên, cấp mã ủy quyền và token, quản lý ứng dụng tích hợp, ghi nhật ký | Node.js ≥ 22.13 (`node:http`, `node:sqlite`, `node:crypto`), thư viện `@noble/curves`, `@noble/hashes` |
 | BlockAuthRegistry | Nguồn sự thật về danh tính, trạng thái khóa/mở, ứng dụng, vai trò theo ứng dụng | Solidity 0.8.20, OpenZeppelin AccessControl |
-| Website tích hợp | Nút "Đăng nhập bằng BlockAuth", đổi mã lấy token ở máy chủ, phân quyền theo `role` | Bất kỳ ngôn ngữ nào hỗ trợ OAuth 2.0 |
+| Website tích hợp | Nút "Đăng nhập bằng BlockAuth", đổi mã lấy token ở máy chủ, phân quyền theo `role` | Bất kỳ ngôn ngữ nào hỗ trợ OAuth 2.0; bản mẫu `demo-shop/` dùng Node.js thuần |
 
 **Điều chỉnh so với kế hoạch ban đầu.** Kế hoạch dự kiến backend dùng Next.js API routes và Prisma. Khi bắt tay làm, giao diện của nhóm là trang HTML/JS tĩnh, không dùng Next.js. Vì vậy máy chủ được viết bằng Node.js thuần và dùng SQLite có sẵn của Node (`node:sqlite`), với ba lý do:
 - Chỉ phụ thuộc hai thư viện mật mã nhỏ, đã được kiểm toán.
@@ -91,7 +91,7 @@ Thông điệp người dùng nhìn thấy trong MetaMask (do Portal tạo):
 localhost:3001 wants you to sign in with your Ethereum account:
 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 
-Sign in to BlockAuth.
+Dang nhap vao BlockAuth.
 
 URI: http://localhost:3001/authorize
 Version: 1
@@ -109,7 +109,7 @@ Máy chủ xác minh chữ ký theo EIP-191:
 
 ### 2.2. Lần đầu dùng và đăng nhập vào chính Portal
 
-- **Ví chưa đăng ký:** bước 15 trả lỗi `IDENTITY_NOT_REGISTERED`. Portal hiện nút "Register identity" để người dùng gửi giao dịch `registerIdentity()` một lần, rồi ký lại. Từ lần sau chỉ ký thông điệp, không tốn gas.
+- **Ví chưa đăng ký:** bước 15 trả lỗi `IDENTITY_NOT_REGISTERED`. Portal hiện nút "Đăng ký danh tính" để người dùng gửi giao dịch `registerIdentity()` một lần, rồi ký lại. Từ lần sau chỉ ký thông điệp, không tốn gas.
 - **Đăng nhập thẳng vào Portal** (không có `client_id`): luồng dừng sau bước 15. Máy chủ chỉ tạo cookie phiên `ba_session` để dùng trang hồ sơ và trang quản trị.
 
 ### 2.3. Token trả cho website
@@ -153,15 +153,20 @@ Ngoài các biện pháp trên:
 
 ## 4. Kiểm thử máy chủ
 
-Chạy `npm test` trong thư mục `server`. Kết quả: **31/31 kiểm thử đạt**, gồm:
+Chạy `npm test` trong thư mục `server`. Kết quả: **35/35 kiểm thử đạt**, gồm:
 
 | Nhóm | Số test | Nội dung |
 | --- | --- | --- |
 | Đơn vị (mật mã, SIWE, JWT, quy tắc) | 10 | Vector chuẩn EIP-55; `hashMessage("hello world")`; khôi phục đúng địa chỉ tài khoản Hardhat #0; selector `hasRole`; phân tích và từ chối thông điệp SIWE sai; JWT ES256/HS256; quy tắc `redirect_uri`; rate limiter |
-| API Portal | 11 | File tĩnh và header bảo mật, path traversal, nonce dùng 1 lần, phiên, chữ ký sai ví, sai tên miền/chain/hết hạn, CSRF, đăng xuất, ví bị khóa/chưa đăng ký, quyền admin, quản lý ứng dụng |
+| API Portal | 12 | File tĩnh và header bảo mật, `/config.js` sinh từ cấu hình, path traversal, nonce dùng 1 lần, phiên, chữ ký sai ví, sai tên miền/chain/hết hạn, CSRF, đăng xuất, ví bị khóa/chưa đăng ký, quyền admin, quản lý ứng dụng |
 | OAuth | 4 | `/authorize`; luồng đầy đủ tới ID token kiểm tra được bằng JWKS; mã dùng lại, sai secret, sai `redirect_uri`, mã hết hạn; đổi secret, khóa ứng dụng |
+| Độ bền | 2 | Chuỗi mã hóa `%` sai trong đường dẫn, header Basic, cookie của trang khác trả 400/401 chứ không làm sập (500); trang quản trị báo chế độ registry và trạng thái ứng dụng |
 | Giới hạn tần suất | 1 | Yêu cầu thứ 31 bị trả 429 |
-| Chế độ on-chain | 5 | Dùng một JSON-RPC giả lập BlockAuthRegistry: admin theo `hasRole`, `getIdentity`, vai trò trong ID token, calldata đúng ABI, RPC lỗi trả 503 |
+| Chế độ on-chain | 6 | Dùng một JSON-RPC giả lập BlockAuthRegistry: admin theo `hasRole`, `getIdentity`, vai trò trong ID token, `getApp` và `/config.js`, calldata đúng ABI, RPC lỗi trả 503 |
+
+Các phần khác có bộ kiểm thử riêng:
+- **Hợp đồng:** 17 test, và test đầu-cuối 12 bước trên Hardhat node thật (xem chương smart contract).
+- **Demo Shop:** 11 test chạy thật BlockAuth Server. Chúng kiểm tra luồng `/login` → `/authorize` → ký → `/callback`, chống CSRF bằng `state`, mã không dùng lại được, ID token sai `aud`/`iss`/chữ ký/hết hạn hoặc `alg: none` đều bị từ chối, cookie phiên giả bị bỏ qua, và đăng xuất chéo trang bị chặn.
 
 ## 5. Hạn chế
 

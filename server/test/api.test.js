@@ -34,6 +34,14 @@ describe('static portal', () => {
     assert.equal((await S.client().call('/login')).status, 200);
   });
 
+  test('/config.js is generated from the server configuration', async () => {
+    const r = await S.client().call('/config.js');
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /text\/javascript/);
+    const json = JSON.parse(r.data.match(/export const config = (.*);/)[1]);
+    assert.deepEqual(json, { chainId: 11155111, registry: '', shopUrl: '', registryMode: 'offline' });
+  });
+
   test('blocks path traversal', async () => {
     for (const p of ['/..%2fserver%2fpackage.json', '/%2e%2e/server/package.json']) {
       assert.equal((await S.client().call(p)).status, 404, p);
@@ -243,6 +251,32 @@ describe('OAuth 2.0 authorization code flow', () => {
     const r2 = await S.client().login(alice, { client_id: shop.client_id, redirect_uri: shop.redirect, state: 'abcdefgh-2' });
     assert.equal(r2.status, 403);
     assert.equal(r2.data.code, 'APP_DISABLED');
+  });
+});
+
+describe('robustness', () => {
+  test('malformed percent-encoding is a client error, not a crash', async () => {
+    const shop = await createShop('Shop E');
+    const badPath = await shop.adminClient.call('/api/admin/apps/%E0%A4%A/secret', { body: {} });
+    assert.equal(badPath.status, 400);
+    assert.equal(badPath.data.code, 'BAD_PATH');
+    const basic = 'Basic ' + Buffer.from('%E0%A4%A:x').toString('base64');
+    const tok = await S.client().call('/api/oauth/token', { form: { grant_type: 'authorization_code', code: 'x', redirect_uri: shop.redirect }, headers: { authorization: basic }, origin: null });
+    assert.equal(tok.status, 401);
+    assert.equal(tok.data.error, 'invalid_client');
+    // Cookie lạ của website khác trên cùng localhost không làm hỏng API
+    const r = await fetch(S.base + '/api/auth/nonce', { headers: { cookie: 'shop_x=%E0%A4%A; other=1' } });
+    assert.equal(r.status, 200);
+  });
+
+  test('admin overview reports registry mode and app status', async () => {
+    const shop = await createShop('Shop F');
+    const ov = (await shop.adminClient.call('/api/admin/overview')).data;
+    assert.equal(ov.registry_mode, 'offline');
+    assert.equal(ov.chain_id, 11155111);
+    const app = ov.apps.find((a) => a.client_id === shop.client_id);
+    assert.deepEqual(app.redirect_uris, [shop.redirect]);
+    assert.equal(app.on_chain.registered, true);
   });
 });
 

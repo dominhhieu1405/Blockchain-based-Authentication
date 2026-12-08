@@ -1,0 +1,15 @@
+{
+  "name": "@blockauth/portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build source for dist/ethereum.js (keccak256, EIP-55 checksum, minimal ABI encoding for the BlockAuth Portal)",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/ethereum.js --bundle --format=esm --target=es2020 --legal-comments=eof --outfile=../dist/ethereum.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "@noble/hashes": "^2.5.0",
+    "esbuild": "^0.28.2"
+  }
+}
